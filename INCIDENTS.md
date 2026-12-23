@@ -15,3 +15,14 @@ Test: `test/digest.test.js`
 **Fix:** Removed the variable. `/api/stats` now counts leads in the database since midnight IST.
 
 **Test:** `test/stats.test.js`
+
+
+## 3. Leads list takes several seconds to load
+
+**How I found it:** I read the `/api/leads` route and saw database queries inside a loop over the leads. The README says each query takes about 10 ms in production.
+
+**Cause:** An N+1 query problem. The app ran one query for the list, then up to two more for every lead (owner name and note count). With the 400 sample leads that was 669 queries, or about 6.7 seconds. It is fast on a laptop because the database is a local file.
+
+**Fix:** One query now loads the leads, owner names and note counts together.
+
+**Test:** `test/lead-list.test.js` counts the queries and checks the list is still correct.
