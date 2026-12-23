@@ -38,3 +38,13 @@ Test: `test/digest.test.js`
 **Fix:** Managers now see only their own team's leads. The list, single lead and notes routes all use the same `leadScope` rule. A lead the user is not allowed to see returns 404.
 
 **Test:** `test/access.test.js` checks the list, opening a lead and adding a note.
+
+## 5. Notes on every lead show up empty
+
+**How I found it:** The notes showed an author and date but no text. The report mentioned the latest migration, so I went through `003_notes_content.sql` with Claude's help. The test confirmed that old notes had `NULL` in `content`.
+
+**Cause:** Migration 003 added a `content` column and should have copied the old text from `body`. It used `WHERE content IS NOT NULL`, but the new column was empty in every row, so nothing was copied. The old text was still safe in `body`.
+
+**Fix:** Added migration `004_fix_notes_content.sql`, which copies `body` where `content IS NULL`. I did not edit 003, because it has already run in production and will not run again. I also updated `seed.js`, which only filled `body`, so new setups had empty notes too.
+
+**Test:** `test/migrations.test.js` starts with migrations 001 to 003, like production, then runs the new one.
