@@ -48,3 +48,16 @@ Test: `test/digest.test.js`
 **Fix:** Added migration `004_fix_notes_content.sql`, which copies `body` where `content IS NULL`. I did not edit 003, because it has already run in production and will not run again. I also updated `seed.js`, which only filled `body`, so new setups had empty notes too.
 
 **Test:** `test/migrations.test.js` starts with migrations 001 to 003, like production, then runs the new one.
+
+
+## 6. Duplicate leads and thank-you messages
+
+**How I found it:** The README says mobile users often tap Send more than once. With Claude's help I compared the form with the server: the form sends the same `submission_id` on every tap, but the server never checked it. The test sent one enquiry three times and got 3 leads and 3 emails.
+
+**Cause:** The server treated every request as a new enquiry. It also sent the email before saving the lead.
+
+**Fix:** Migration `005_unique_submission_id.sql` adds a unique index on `submission_id`, so the database allows each enquiry only once, even if two requests arrive together. The route now saves first and sends the email only for a new lead.
+
+**Existing duplicates:** The migration does not delete them, because they may have notes or owners. The team can review and merge them.
+
+**Test:** `test/duplicates.test.js` sends two requests at once and then a retry.
