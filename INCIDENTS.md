@@ -26,3 +26,15 @@ Test: `test/digest.test.js`
 **Fix:** One query now loads the leads, owner names and note counts together.
 
 **Test:** `test/lead-list.test.js` counts the queries and checks the list is still correct.
+
+## 4. Sales manager can see leads from the Accounts team
+
+**How I found it:** I signed in as Ravi (sales manager) and saw all 400 leads, including accounts ones. I used Claude to trace this to `server/lib/access.js`. It also pointed out that the routes for opening a lead and adding a note did not check the team. After my first change, the test showed that users could still add notes to another team's lead, so I fixed that route too.
+
+**Cause:** There were two problems:
+- `leadScope` gave managers the same access as admins, so they saw every lead.
+- `GET /api/leads/:id` and `POST /api/leads/:id/notes` only checked that the user was signed in, not whether they were allowed to see that lead.
+
+**Fix:** Managers now see only their own team's leads. The list, single lead and notes routes all use the same `leadScope` rule. A lead the user is not allowed to see returns 404.
+
+**Test:** `test/access.test.js` checks the list, opening a lead and adding a note.
