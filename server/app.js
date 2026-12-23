@@ -1,7 +1,7 @@
 import express from 'express';
 import { createMailer } from './lib/mailer.js';
 import { leadScope } from './lib/access.js';
-import { runDigest } from './lib/digest.js';
+import { runDigest, IST_OFFSET_MS } from './lib/digest.js';
 
 const TEAMS = ['sales', 'accounts'];
 
@@ -9,9 +9,7 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
   const app = express();
   app.use(express.json());
 
-  // Counter for the dashboard. Reset when the day changes.
-  let leadsToday = 0;
-  let counterDay = clock().toDateString();
+ 
 
   function currentUser(req) {
     const id = Number(req.get('x-user-id'));
@@ -50,17 +48,16 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
       .prepare('INSERT INTO leads (name, email, phone, message, team, submission_id) VALUES (?, ?, ?, ?, ?, ?)')
       .run(name.trim(), email.trim(), phone ?? null, message.trim(), leadTeam, submission_id ?? null);
 
-    if (clock().toDateString() !== counterDay) {
-      counterDay = clock().toDateString();
-      leadsToday = 0;
-    }
-    leadsToday += 1;
+    
 
     res.status(201).json({ id: Number(result.lastInsertRowid) });
   });
 
   app.get('/api/stats', (req, res) => {
-    res.json({ leadsToday });
+    const today = new Date(clock().getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+    const start = new Date(`${today}T00:00:00+05:30`).toISOString();
+    const { count } = db.prepare('SELECT COUNT(*) AS count FROM leads WHERE created_at >= ?').get(start);
+    res.json({ leadsToday: count });
   });
 
   app.get('/api/leads', requireUser, (req, res) => {
