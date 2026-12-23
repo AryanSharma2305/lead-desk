@@ -1,7 +1,5 @@
 # Incidents
 
-# Incidents
-
 ## 1. Late-night leads missing from the morning summary
 
 **How I found it:** Claude pointed out that the end time in `server/lib/digest.js` had `+05:30` but the start time had no time zone. I confirmed it with a test in UTC, which failed on my laptop.
@@ -14,7 +12,7 @@
 
 ## 2. "Leads today" drops back to zero
 
-**How I found it:** I searched for `leadsToday` in `server/app.js` and saw it was a variable in memory. The README says production runs several copies of the API and shuts down idle ones.
+**How I found it:** Claude showed me that `leadsToday` in `server/app.js` was a variable in memory. The README says production runs several copies of the API and shuts down idle ones. The test confirmed it.
 
 **Cause:** Each copy kept its own counter, starting from 0. A new copy showed 0, and no copy knew about leads saved by the others. A laptop runs only one copy, so the problem did not show there.
 
@@ -25,7 +23,7 @@
 
 ## 3. Leads list takes several seconds to load
 
-**How I found it:** I read the `/api/leads` route and saw database queries inside a loop over the leads. The README says each query takes about 10 ms in production.
+**How I found it:** Claude pointed out the database queries inside a loop in the `/api/leads` route. My test counted 23 queries for 20 leads. The README says each query takes about 10 ms in production.
 
 **Cause:** An N+1 query problem. The app ran one query for the list, then up to two more for every lead (owner name and note count). With the 400 sample leads that was 669 queries, or about 6.7 seconds. It is fast on a laptop because the database is a local file.
 
